@@ -1,0 +1,38 @@
+%%bash
+# Kaggle: Settings -> Turn on internet, Accelerator -> None. Then run this cell.
+set -eo pipefail
+unset LD_LIBRARY_PATH LD_PRELOAD PYTHONPATH
+export PATH="$HOME/.elan/bin:$PATH" MATHLIB_NO_CACHE_ON_UPDATE=1
+W=/kaggle/tmp; mkdir -p $W; cd $W
+
+echo "=== 1. Install Lean"
+curl -sSfL --retry 5 https://github.com/leanprover/elan/releases/latest/download/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
+./elan-init -y --default-toolchain none
+
+echo "=== 2. Clone the newest source from GitHub"
+rm -rf project
+git clone -q https://github.com/tydeptrai21042004/Math-is-not-dead.git project
+cd project
+git log -1 --format='Commit: %h  %cd  %s'
+sed -i 's#scope = "leanprover-community"#git = "https://github.com/leanprover-community/mathlib4"#' lakefile.toml
+
+echo "=== 3. Download Mathlib (several GB, please wait)"
+lake update
+lake exe cache get || lake exe cache get
+
+echo "=== 4. Compile all files"
+LOG=/kaggle/working/lean_log.txt; OK=1
+lake build TrilinearHilbert Audit 2>&1 | tee $LOG || OK=0
+grep -q "main_theorem' depends on axioms" $LOG || OK=0
+if grep -q "sorry" $LOG; then OK=0; fi
+
+echo "=== 5. Was every file compiled?"
+ALL=0; DONE=0
+for f in $(find TrilinearHilbert TrilinearHilbert.lean Audit.lean -name '*.lean' | sort); do
+  ALL=$((ALL+1))
+  if [ -f ".lake/build/lib/lean/${f%.lean}.olean" ]; then DONE=$((DONE+1)); echo "compiled      $f"
+  else OK=0; echo "NOT COMPILED  $f"; fi
+done 2>&1 > >(tee -a $LOG); sleep 1
+echo "Compiled: $DONE of $ALL files"
+if [ $OK = 1 ]; then echo "=== RESULT: ALL $ALL FILES COMPILED, 0 ERRORS"; else echo "=== RESULT: FAILED. See the errors above."; fi
+echo "Full log: $LOG"

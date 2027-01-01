@@ -1,0 +1,16 @@
+name = "trilinear-hilbert"
+version = "1.0.0"
+defaultTargets = ["TrilinearHilbert"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "fbc1661a327737928fe9d69b74f7deaa09eecfbc"
+
+# The formalization. `lake build` builds this library only.
+[[lean_lib]]
+name = "TrilinearHilbert"
+
+# Prints the axioms of the main results: `lake build Audit`.
+[[lean_lib]]
+name = "Audit"

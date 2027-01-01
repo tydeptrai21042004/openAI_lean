@@ -1,0 +1,96 @@
+/-
+Copyright (c) 2026 Đặng Bá Ty. All rights reserved.
+Authors: Đặng Bá Ty
+-/
+
+import TrilinearHilbert.Classical.MaximalTheorems
+import TrilinearHilbert.Compat
+import TrilinearHilbert.InverseTheorem.Bogolyubov
+import TrilinearHilbert.InverseTheorem.BohrCorrelation
+import TrilinearHilbert.InverseTheorem.LocalHomomorphism
+import TrilinearHilbert.InverseTheorem.Nilmanifold
+import TrilinearHilbert.InverseTheorem.QuadraticPhase
+import TrilinearHilbert.Main
+import TrilinearHilbert.Section02.Lemma2_1
+import TrilinearHilbert.Section02.OuterReduction
+import TrilinearHilbert.Section03.CompressionStages
+import TrilinearHilbert.Section03.FiniteTools
+import TrilinearHilbert.Section03.Lemma3_1_and_3_3
+import TrilinearHilbert.Section03.Lemma3_2
+import TrilinearHilbert.Section03.Lemma3_4
+import TrilinearHilbert.Section03.Lemma3_5
+import TrilinearHilbert.Section04.Charts
+import TrilinearHilbert.Section04.CubeForms
+import TrilinearHilbert.Section04.Lemma4_10
+import TrilinearHilbert.Section04.Lemma4_11
+import TrilinearHilbert.Section04.Lemma4_12
+import TrilinearHilbert.Section04.Lemma4_2
+import TrilinearHilbert.Section04.Lemma4_3
+import TrilinearHilbert.Section04.Lemma4_4
+import TrilinearHilbert.Section04.Lemma4_5
+import TrilinearHilbert.Section04.Lemma4_6
+import TrilinearHilbert.Section04.Lemma4_8
+import TrilinearHilbert.Section04.Lemma4_9
+import TrilinearHilbert.Section04.Lemma4_9_Chart
+import TrilinearHilbert.Section04.Theorem4_7
+import TrilinearHilbert.Section04.Theorem4_7_Nilmanifold
+import TrilinearHilbert.Section04.Tools
+import TrilinearHilbert.Section05.Corollary5_2
+import TrilinearHilbert.Section05.Lemma5_1
+import TrilinearHilbert.Section05.Lemma5_3
+import TrilinearHilbert.Section05.Lemma5_3_Telescope
+import TrilinearHilbert.Section05.Lemma5_4
+import TrilinearHilbert.Section05.Lemma5_5
+import TrilinearHilbert.Section05.Lemma5_7
+import TrilinearHilbert.Section05.Lemma5_7_Scales
+import TrilinearHilbert.Section05.Proposition5_6
+import TrilinearHilbert.Section05.Proposition5_8
+import TrilinearHilbert.Section05.Summation
+import TrilinearHilbert.Section06.Lemma6_1
+import TrilinearHilbert.Section06.Lemma6_2_and_6_4
+import TrilinearHilbert.Section06.Lemma6_3
+import TrilinearHilbert.Section06.Lemma6_5
+import TrilinearHilbert.Section06.Lemma6_6
+import TrilinearHilbert.Section06.Lemma6_7
+import TrilinearHilbert.Section06.Lemma6_9
+import TrilinearHilbert.Section06.Proposition6_8
+import TrilinearHilbert.Section06.SegmentLocalization
+import TrilinearHilbert.Section07.Lemma7_1
+import TrilinearHilbert.Section07.Lemma7_2
+import TrilinearHilbert.Section07.Lemma7_3
+import TrilinearHilbert.Section07.Lemma7_4
+import TrilinearHilbert.Section07.Proposition7_5
+import TrilinearHilbert.Section07.SideStacks
+import TrilinearHilbert.Section07.Uses
+import TrilinearHilbert.Section08.Leaf
+import TrilinearHilbert.Section08.Lemma8_1
+import TrilinearHilbert.Section08.Lemma8_11_and_8_12
+import TrilinearHilbert.Section08.Lemma8_2_and_8_4_to_8_6
+import TrilinearHilbert.Section08.Lemma8_3
+import TrilinearHilbert.Section08.Lemma8_7_and_8_8
+import TrilinearHilbert.Section08.ModeCounting
+import TrilinearHilbert.Section08.ModeExistence
+import TrilinearHilbert.Section08.ModeOutputs
+import TrilinearHilbert.Section08.PairBlocks
+import TrilinearHilbert.Section08.Proposition8_9
+import TrilinearHilbert.Section08.SidePairs
+import TrilinearHilbert.Section08.Sides
+import TrilinearHilbert.Section09.Equation29
+import TrilinearHilbert.Section09.Equation33
+import TrilinearHilbert.Section09.Lemma9_1
+import TrilinearHilbert.Section09.Lemma9_1_Counting
+import TrilinearHilbert.Section09.Proposition9_2
+import TrilinearHilbert.Section09.Proposition9_3
+import TrilinearHilbert.Section09.Proposition9_3_Cells
+import TrilinearHilbert.Section09.Proposition9_3_GroupSums
+import TrilinearHilbert.Section10.ActiveEstimate
+import TrilinearHilbert.Section10.BaseExpansion
+import TrilinearHilbert.Section10.ParameterOrder
+import TrilinearHilbert.Section10.Parameters
+import TrilinearHilbert.Statement.Theorem1_1
+
+/-!
+# The trilinear Hilbert transform
+
+This file imports the whole library. The main theorem is `TrilinearHilbert.Manuscript.main_theorem` in `TrilinearHilbert/Main.lean`.
+-/

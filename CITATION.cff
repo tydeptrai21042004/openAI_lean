@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this formalization, please cite it as below."
+type: software
+title: "The trilinear Hilbert transform in Lean 4"
+version: 1.0.0
+date-released: 2026-12-31
+authors:
+  - family-names: "Đặng"
+    given-names: "Bá Ty"
+references:
+  - type: article
+    title: "An L³ bound for the trilinear Hilbert transform"
+    authors:
+      - name: "OpenAI"
