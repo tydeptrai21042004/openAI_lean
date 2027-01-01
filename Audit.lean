@@ -108,3 +108,12 @@ Every line should report only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms TrilinearHilbert.Manuscript.Sec10.expansion_of_active
 #print axioms TrilinearHilbert.Manuscript.Classic.scalar_input
 #print axioms TrilinearHilbert.Manuscript.Classic.rdf_input
+#print axioms TrilinearHilbert.Hartley.truncHar_of_parity
+#print axioms TrilinearHilbert.Hartley.truncHar_expand
+#print axioms TrilinearHilbert.Hartley.bound_of_parity
+#print axioms TrilinearHilbert.Hartley.transfer_lower_parity
+#print axioms TrilinearHilbert.Hartley.transfer_parity_iff
+#print axioms TrilinearHilbert.Hartley.transfer_lower
+#print axioms TrilinearHilbert.Hartley.transfer_upper
+#print axioms TrilinearHilbert.Hartley.hartley_even_odd
+#print axioms TrilinearHilbert.Hartley.hartley_L3_iff

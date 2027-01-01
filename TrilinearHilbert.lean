@@ -11,6 +11,8 @@ import TrilinearHilbert.InverseTheorem.LocalHomomorphism
 import TrilinearHilbert.InverseTheorem.Nilmanifold
 import TrilinearHilbert.InverseTheorem.QuadraticPhase
 import TrilinearHilbert.Main
+import TrilinearHilbert.Hartley.Transfer
+import TrilinearHilbert.Hartley.Main
 import TrilinearHilbert.Section02.Lemma2_1
 import TrilinearHilbert.Section02.OuterReduction
 import TrilinearHilbert.Section03.CompressionStages

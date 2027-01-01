@@ -105,6 +105,8 @@ In this order every file comes after the files which it imports. It is useful wh
 | 83 | `InverseTheorem.BohrCorrelation` | 463 |
 | 84 | `InverseTheorem.Nilmanifold` | 1044 |
 | 85 | `Main` | 34 |
+| 86 | `Hartley.Transfer` | 847 |
+| 87 | `Hartley.Main` | 152 |
 
 ## After the build
 

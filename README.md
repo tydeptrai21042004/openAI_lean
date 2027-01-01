@@ -32,6 +32,22 @@ The steps of the proof:
 
 This is a proof for `s = 2` only, not the proof of Leng, Sah and Sawhney for general `s`.
 
+## The operator of Hartley type
+
+The folder `Hartley/` is not part of the OpenAI paper. It replaces the translation in the trilinear Hilbert transform by the Hartley translation
+`τ_y f(x) = (f(x+y) + f(x-y) + f(-x+y) - f(-x-y)) / 2`.
+
+| Theorem | Content |
+|---|---|
+| `Hartley.bound_of_parity` | a bound for a multilinear Hilbert transform on functions of given parities holds for all functions, with the same constant |
+| `Hartley.transfer_parity_iff` | on functions of given parities, the operator of Hartley type and one multilinear Hilbert transform have the same bounds |
+| `Hartley.transfer_lower`, `transfer_upper` | the operator of Hartley type is bounded if and only if all the transforms with slopes `±a j` are bounded |
+| `Hartley.hartley_even_odd` | `L³ × L³ × L³ → L¹` for three even or three odd functions; uses `main_theorem` |
+| `Hartley.hartley_L3_iff` | the full `L³` bound is equivalent to the slopes `(1,2,-3)`, `(1,-2,3)`, `(-1,2,3)` |
+
+The two files of this folder were compiled separately, with the pinned Lean and Mathlib; run the full build once to confirm them together with `main_theorem`.
+This folder was written with the help of the AI model Claude (Anthropic).
+
 ## Status
 
 | | |
@@ -47,12 +63,13 @@ The two classical theorems cited in the proof of Lemma 7.1, the weighted maximal
 ## Layout
 
 ```
-TrilinearHilbert/        the formalization (85 files, about 184,000 lines)
+TrilinearHilbert/        the formalization (87 files, about 185,000 lines)
   Main.lean              main_theorem
   Statement/             the operator and the statement of Theorem 1.1
   Section02/ … Section10/  one folder for each section of the paper
   InverseTheorem/        the proof of Theorem 4.7, the inverse theorem for U³
   Classical/             classical theorems cited by the paper
+  Hartley/               the operator of Hartley type and the transfer theorem
 TrilinearHilbert.lean    imports the whole library
 Audit.lean               prints the axioms of the main results
 docs/                    paper map, build guide, conventions
