@@ -107,6 +107,13 @@ In this order every file comes after the files which it imports. It is useful wh
 | 85 | `Main` | 34 |
 | 86 | `Hartley.Transfer` | 847 |
 | 87 | `Hartley.Main` | 152 |
+| 88 | `Hartley.Clarkson` | 530 |
+| 89 | `Hartley.Spectral` | 103 |
+| 90 | `Hartley.Slopes` | 225 |
+| 91 | `Hartley.Demeter` | 407 |
+| 92 | `Hartley.Family` | 375 |
+| 93 | `Hartley.Bilinear` | 488 |
+| 94 | `Hartley.Sharp` | 98 |
 
 ## After the build
 

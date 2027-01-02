@@ -44,8 +44,16 @@ The folder `Hartley/` is not part of the OpenAI paper. It replaces the translati
 | `Hartley.transfer_lower`, `transfer_upper` | the operator of Hartley type is bounded if and only if all the transforms with slopes `±a j` are bounded |
 | `Hartley.hartley_even_odd` | `L³ × L³ × L³ → L¹` for three even or three odd functions; uses `main_theorem` |
 | `Hartley.hartley_L3_iff` | the full `L³` bound is equivalent to the slopes `(1,2,-3)`, `(1,-2,3)`, `(-1,2,3)` |
+| `Hartley.hartley_tau` | the Hartley transform turns `τ_y` into the multiplication by `cas(λy)` |
+| `Hartley.clarkson_parts` | Clarkson's inequality for the even and the odd part of a function |
+| `Hartley.transfer_upper_kappa` | the upper bound for all `0 < r < ∞`, with the constant `κ`; `κ = 4` for `(3,3,3) → 1` (`kappa_three`) |
+| `Hartley.hartley_best_constant` | the best constant for three even or three odd functions is the norm of the trilinear Hilbert transform |
+| `Hartley.family_parity_iff`, `family_lower`, `family_upper` | the transfer theorem for families of kernels (maximal operators) |
+| `Hartley.classes_not_affine`, `finrank_resonance` | the four classes of slopes are not affinely equivalent; the quadratic identity has one solution up to a factor |
+| `Hartley.demeter`, `hartley_unbounded_even` | no bound for `1 < p < 1 + log 2 / log 12` (theorem of Demeter), already for even functions |
+| `Hartley.hartley_bilinear`, `hartley_wiener` | the bilinear operator, and the trilinear one with a Wiener norm; **both have the theorem of Lacey and Thiele as a hypothesis** (`LaceyThiele`), which is not proved here |
 
-The two files of this folder were compiled separately, with the pinned Lean and Mathlib; run the full build once to confirm them together with `main_theorem`.
+The files of this folder were compiled separately, with the pinned Lean and Mathlib; run `scripts/kaggle_cell.txt` once to confirm them together with `main_theorem`.
 This folder was written with the help of the AI model Claude (Anthropic).
 
 ## Status
@@ -63,7 +71,7 @@ The two classical theorems cited in the proof of Lemma 7.1, the weighted maximal
 ## Layout
 
 ```
-TrilinearHilbert/        the formalization (87 files, about 185,000 lines)
+TrilinearHilbert/        the formalization (94 files, about 187,000 lines)
   Main.lean              main_theorem
   Statement/             the operator and the statement of Theorem 1.1
   Section02/ … Section10/  one folder for each section of the paper

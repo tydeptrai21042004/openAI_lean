@@ -13,6 +13,13 @@ import TrilinearHilbert.InverseTheorem.QuadraticPhase
 import TrilinearHilbert.Main
 import TrilinearHilbert.Hartley.Transfer
 import TrilinearHilbert.Hartley.Main
+import TrilinearHilbert.Hartley.Clarkson
+import TrilinearHilbert.Hartley.Spectral
+import TrilinearHilbert.Hartley.Slopes
+import TrilinearHilbert.Hartley.Demeter
+import TrilinearHilbert.Hartley.Family
+import TrilinearHilbert.Hartley.Bilinear
+import TrilinearHilbert.Hartley.Sharp
 import TrilinearHilbert.Section02.Lemma2_1
 import TrilinearHilbert.Section02.OuterReduction
 import TrilinearHilbert.Section03.CompressionStages

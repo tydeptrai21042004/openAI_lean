@@ -1,38 +1,215 @@
 %%bash
-# Kaggle: Settings -> Turn on internet, Accelerator -> None. Then run this cell.
+# ============================================================================
+# MATH IS NOT DEAD: check every manuscript result that has a Lean proof
+# clone -> install Lean -> download Mathlib -> compile -> verify
+# Kaggle: Settings -> Internet ON, Accelerator -> None. Then run this cell.
+# ============================================================================
+REPO=https://github.com/tydeptrai21042004/openAI_lean.git
+COMMIT=             # empty = newest version; or a full commit hash, to repeat an old run
+KERNEL_CHECK=1      # 1 = also re-check every proof with leanchecker, 0 = skip (faster)
+
 set -eo pipefail
+exec 2>&1
 unset LD_LIBRARY_PATH LD_PRELOAD PYTHONPATH
 export PATH="$HOME/.elan/bin:$PATH" MATHLIB_NO_CACHE_ON_UPDATE=1
-W=/kaggle/tmp; mkdir -p $W; cd $W
+OUT=/kaggle/working; W=/kaggle/tmp; mkdir -p "$W" "$OUT"; cd "$W"
+LOG=$OUT/lean_build.log; CHK=$OUT/kernel_check.log; SUM=$OUT/summary.txt
+rm -f "$LOG" "$CHK" "$SUM" "$OUT/axioms.txt" "$OUT/manuscript_results.txt"
+say()  { echo; echo "=== [$(date +%H:%M:%S)] $*"; }
+note() { echo "$*" | tee -a "$SUM"; }
+FAIL=0
 
-echo "=== 1. Install Lean"
-curl -sSfL --retry 5 https://github.com/leanprover/elan/releases/latest/download/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
-./elan-init -y --default-toolchain none
+say "1. Install Lean (elan)"
+if ! command -v elan >/dev/null; then
+  curl -sSfL --retry 5 https://github.com/leanprover/elan/releases/latest/download/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
+  ./elan-init -y --default-toolchain none
+fi
 
-echo "=== 2. Clone the newest source from GitHub"
+say "2. Clone the source"
 rm -rf project
-git clone -q https://github.com/tydeptrai21042004/Math-is-not-dead.git project
+git clone -q "$REPO" project
 cd project
-git log -1 --format='Commit: %h  %cd  %s'
-sed -i 's#scope = "leanprover-community"#git = "https://github.com/leanprover-community/mathlib4"#' lakefile.toml
+if [ -n "$COMMIT" ]; then git checkout -q "$COMMIT"; fi
+note "$(git log -1 --format='Commit : %H (%cd)')"
+# Take Mathlib straight from GitHub (the pinned revision does not change)
+sed -i 's#^scope = "leanprover-community"#git = "https://github.com/leanprover-community/mathlib4"#' lakefile.toml
+note "Lean   : $(lean --version)"
+note "Mathlib: $(sed -n 's/^rev = "\(.*\)"/\1/p' lakefile.toml)"
 
-echo "=== 3. Download Mathlib (several GB, please wait)"
+# The results of Section 3 of the manuscript are in Hartley/. Stop now, not after one hour, if they are absent.
+for n in Transfer Main Clarkson Spectral Slopes Demeter Family Bilinear Sharp; do
+  f=TrilinearHilbert/Hartley/$n.lean
+  if [ ! -f "$f" ]; then note "FAIL  $f is not in this commit: Section 3 of the manuscript cannot be checked"; exit 1; fi
+  m=$(echo "${f%.lean}" | tr / .)
+  if ! grep -qx "import $m" TrilinearHilbert.lean; then note "FAIL  TrilinearHilbert.lean does not import $m"; exit 1; fi
+done
+note "Size   : $(find TrilinearHilbert -name '*.lean' | wc -l) modules, $(find TrilinearHilbert -name '*.lean' -exec cat {} + | wc -l) lines"
+
+say "3. Static audit (no sorry / axiom / missing module)"
+if python3 scripts/audit.py; then note "PASS  static audit"; else note "FAIL  static audit"; FAIL=1; fi
+
+say "4. Download prebuilt Mathlib (several GB, please wait)"
 lake update
 lake exe cache get || lake exe cache get
 
-echo "=== 4. Compile all files"
-LOG=/kaggle/working/lean_log.txt; OK=1
-lake build TrilinearHilbert Audit 2>&1 | tee $LOG || OK=0
-grep -q "main_theorem' depends on axioms" $LOG || OK=0
-if grep -q "sorry" $LOG; then OK=0; fi
+say "5. Compile everything (warnings go only to the log file)"
+# On screen: one line per finished file, plus the full text of every error.
+if lake build TrilinearHilbert Audit 2>&1 | tee "$LOG" | awk '
+  /^[^ ]+ \[[0-9]+\/[0-9]+\] / { err=0; if ($0 ~ /(TrilinearHilbert|Audit)/ && $0 !~ /:/) { print; fflush() } next }
+  /^(warning|info|trace): /    { err=0; next }
+  /^error: /                   { err=1 }
+  /^(Build completed|Some required)/ { err=1 }
+  err { print; fflush() }'
+then note "PASS  lake build"; else note "FAIL  lake build"; FAIL=1; fi
 
-echo "=== 5. Was every file compiled?"
+say "6. Was every file compiled?"
 ALL=0; DONE=0
-for f in $(find TrilinearHilbert TrilinearHilbert.lean Audit.lean -name '*.lean' | sort); do
+while read -r f; do
   ALL=$((ALL+1))
-  if [ -f ".lake/build/lib/lean/${f%.lean}.olean" ]; then DONE=$((DONE+1)); echo "compiled      $f"
-  else OK=0; echo "NOT COMPILED  $f"; fi
-done 2>&1 > >(tee -a $LOG); sleep 1
-echo "Compiled: $DONE of $ALL files"
-if [ $OK = 1 ]; then echo "=== RESULT: ALL $ALL FILES COMPILED, 0 ERRORS"; else echo "=== RESULT: FAILED. See the errors above."; fi
-echo "Full log: $LOG"
+  if [ -f ".lake/build/lib/lean/${f%.lean}.olean" ]; then DONE=$((DONE+1)); else echo "NOT COMPILED  $f"; fi
+done < <(find TrilinearHilbert TrilinearHilbert.lean Audit.lean -name '*.lean' | sort)
+if [ "$DONE" = "$ALL" ]; then note "PASS  $DONE of $ALL files compiled"; else note "FAIL  $DONE of $ALL files compiled"; FAIL=1; fi
+
+say "7. Axioms of all results in Audit.lean"
+if python3 - "$LOG" "$OUT/axioms.txt" <<'PY' | tee -a "$SUM"
+import re, sys
+log = open(sys.argv[1], encoding="utf-8").read()
+want = set(re.findall(r"^#print axioms\s+(\S+)", open("Audit.lean", encoding="utf-8").read(), re.M))
+ok = {"propext", "Classical.choice", "Quot.sound"}
+res = {n: set(re.split(r"[,\s]+", a.strip())) for n, a in re.findall(r"'([^'\n]+(?:'+[^'\n]+)*'*)' depends on axioms: \[([^\]]*)\]", log)}
+res.update({n: set() for n in re.findall(r"'(\S+)' does not depend on any axioms", log)})
+with open(sys.argv[2], "w", encoding="utf-8") as f:
+    for n, a in res.items():
+        f.write(f"{n}: {', '.join(sorted(a)) or '(none)'}\n")
+bad = {n: sorted(a - ok) for n, a in res.items() if a - ok}
+for n, a in bad.items():
+    print("  unexpected axiom:", n, a)
+if "declaration uses `sorry`" in log or "declaration uses 'sorry'" in log:
+    bad["sorry"] = []
+missing = sorted(want - set(res))
+for n in missing:
+    print("  no axiom report:", n)
+good = "TrilinearHilbert.Manuscript.main_theorem" in res and not bad and not missing
+print("PASS " if good else "FAIL ", f"{len(want) - len(missing)} of {len(want)} audited results;",
+      "only propext, Classical.choice, Quot.sound" if not bad else f"{len(bad)} problem(s)")
+sys.exit(0 if good else 1)
+PY
+then :; else FAIL=1; fi
+
+say "8. The results of the manuscript, one by one"
+# Each "example" states the result again in full: it compiles only if the theorem really says this.
+cat > "$W/Manuscript.lean" <<'LEAN'
+import TrilinearHilbert
+
+open MeasureTheory Filter Topology Set
+open scoped ENNReal NNReal SchwartzMap
+
+namespace TrilinearHilbert.Hartley
+
+example : TrilinearHilbertBound := Manuscript.main_theorem
+
+example : ∃ C : ℝ≥0, ∀ f : Fin 3 → 𝓢(ℝ, ℂ),
+    ((∀ j x, f j (-x) = f j x) ∨ ∀ j x, f j (-x) = -f j x) →
+      ∃ g : ℝ → ℂ, (∀ x, Tendsto (fun δ => truncHar slopes (fun j => f j) x δ) (𝓝[>] (0 : ℝ)) (𝓝 (g x))) ∧
+        eLpNorm g 1 volume ≤ C * ∏ j, eLpNorm (f j) 3 volume := hartley_even_odd
+
+example : L3Bounded (truncHar slopes) ↔
+    L3Bounded (trunc ![1, 2, -3]) ∧ L3Bounded (trunc ![1, -2, 3]) ∧ L3Bounded (trunc ![-1, 2, 3]) := hartley_L3_iff
+
+example {p : ℝ} (h1 : 1 < p) (h2 : p < 1 + Real.log 2 / Real.log 12) (C : ℝ≥0) :
+    ¬ PVBound (truncHar ![1, 2, 3]) (fun _ => ENNReal.ofReal p) (ENNReal.ofReal (p / 3)) C := hartley_unbounded h1 h2 C
+
+example : opNorm (HasParity (Finset.univ : Finset (Fin 3))) (truncHar slopes) = opNorm (fun _ => True) (trunc slopes) ∧
+    opNorm (HasParity (∅ : Finset (Fin 3))) (truncHar slopes) = opNorm (fun _ => True) (trunc slopes) ∧
+      opNorm (fun _ => True) (trunc slopes) < ⊤ := hartley_best_constant
+
+end TrilinearHilbert.Hartley
+
+#print TrilinearHilbert.Hartley.LaceyThiele
+#print TrilinearHilbert.Hartley.kappa
+#print TrilinearHilbert.TrilinearHilbertBound
+LEAN
+cat > "$W/results.txt" <<'MAP'
+Theorem 1 (OpenAI)            | TrilinearHilbert.Manuscript.main_theorem
+Lemma 2, eq. (8)              | TrilinearHilbert.Hartley.tau_eq
+Lemma 2, eq. (9)              | TrilinearHilbert.Hartley.hartley_tau
+Proposition 3, expansion      | TrilinearHilbert.Hartley.truncHar_expand
+Proposition 3, on E_eps       | TrilinearHilbert.Hartley.truncHar_of_parity
+Proposition 4                 | TrilinearHilbert.Hartley.bound_of_parity
+Lemma 5, 1 < p < oo           | TrilinearHilbert.Hartley.clarkson_parts
+Lemma 5, p = 1 and p = oo     | TrilinearHilbert.Hartley.eLpNorm_part_le
+Theorem 6(i)                  | TrilinearHilbert.Hartley.transfer_parity_iff
+Theorem 6(ii), lower bound    | TrilinearHilbert.Hartley.transfer_lower
+Theorem 6(ii), upper, kappa, all r | TrilinearHilbert.Hartley.transfer_upper_kappa
+Theorem 6, kappa = 4          | TrilinearHilbert.Hartley.kappa_three
+Corollary 7, for T_b^V        | TrilinearHilbert.Hartley.family_parity
+Corollary 7, transfer (i)     | TrilinearHilbert.Hartley.family_parity_iff
+Corollary 7, transfer (ii) lower | TrilinearHilbert.Hartley.family_lower
+Corollary 7, transfer (ii) upper | TrilinearHilbert.Hartley.family_upper
+Corollary 8, bound            | TrilinearHilbert.Hartley.hartley_even_odd
+Corollary 8, best constant    | TrilinearHilbert.Hartley.hartley_best_constant
+Corollary 9                   | TrilinearHilbert.Hartley.hartley_L3_iff
+Proposition 10(a)             | TrilinearHilbert.Hartley.classes_not_affine
+Proposition 10(b), span of w  | TrilinearHilbert.Hartley.resonance_eq_span
+Proposition 10(b), dimension 1 | TrilinearHilbert.Hartley.finrank_resonance
+Identity (3),  slopes 1,2,3   | TrilinearHilbert.Hartley.resonance_123
+Identity (22), slopes 1,2,-3  | TrilinearHilbert.Hartley.resonance_12m3
+Weights (21),  slopes 1,2,3   | TrilinearHilbert.Hartley.weights_123
+Weights (21),  slopes 1,2,-3  | TrilinearHilbert.Hartley.weights_12m3
+Weights (21),  slopes 1,-2,3  | TrilinearHilbert.Hartley.weights_1m23
+Weights (21),  slopes -1,2,3  | TrilinearHilbert.Hartley.weights_m123
+Theorem of Demeter            | TrilinearHilbert.Hartley.demeter
+Corollary 13, even functions  | TrilinearHilbert.Hartley.hartley_unbounded_even
+Corollary 13, all functions   | TrilinearHilbert.Hartley.hartley_unbounded
+Corollary 11 *                | TrilinearHilbert.Hartley.hartley_bilinear
+Corollary 12 *                | TrilinearHilbert.Hartley.hartley_wiener
+MAP
+while IFS='|' read -r _ n; do n=$(echo $n); printf '#check @%s\n#print axioms %s\n' "$n" "$n"; done < "$W/results.txt" >> "$W/Manuscript.lean"
+if lake env lean "$W/Manuscript.lean" > "$OUT/manuscript_results.txt" 2>&1; then note "PASS  manuscript statements compile"
+else note "FAIL  manuscript statements compile"; cat "$OUT/manuscript_results.txt"; FAIL=1; fi
+if python3 - "$OUT/manuscript_results.txt" "$W/results.txt" <<'PY' | tee -a "$SUM"
+import re, sys
+log = open(sys.argv[1], encoding="utf-8").read()
+ok = {"propext", "Classical.choice", "Quot.sound"}
+res = {n: set(re.split(r"[,\s]+", a.strip())) for n, a in re.findall(r"'(\S+)' depends on axioms: \[([^\]]*)\]", log)}
+res.update({n: set() for n in re.findall(r"'(\S+)' does not depend on any axioms", log)})
+rows = [[x.strip() for x in l.split("|")] for l in open(sys.argv[2], encoding="utf-8") if l.strip()]
+bad = 0
+for label, n in rows:
+    good = n in res and res[n] <= ok
+    bad += not good
+    print(("  PROVED *" if label.endswith("*") else "  PROVED  ") if good else "  MISSING ", f"{label:<36}", n.removeprefix("TrilinearHilbert."))
+cond = sum(label.endswith("*") for label, _ in rows)
+print("FAIL " if bad else "PASS ", f"{len(rows) - bad} of {len(rows)} manuscript results checked; {cond} of them (*) assume the theorem of Lacey and Thiele")
+sys.exit(1 if bad else 0)
+PY
+then :; else FAIL=1; fi
+
+if [ "$KERNEL_CHECK" = 1 ] && [ "$FAIL" = 0 ]; then
+  say "9. Re-check every proof with leanchecker"
+  LC="$(lean --print-prefix)/bin/leanchecker"
+  if [ -x "$LC" ]; then
+    N=0; BAD=0; M=$(find TrilinearHilbert -name '*.lean' | wc -l)
+    while read -r f; do
+      m=$(echo "${f%.lean}" | tr / .); N=$((N+1))
+      echo "--- $m" >> "$CHK"
+      if lake env "$LC" "$m" >> "$CHK" 2>&1 < /dev/null; then echo "[$N/$M] ok      $m"
+      else BAD=$((BAD+1)); echo "[$N/$M] FAILED  $m"; tail -n 5 "$CHK"; fi
+    done < <(find TrilinearHilbert -name '*.lean' | sort)
+    if [ "$BAD" = 0 ]; then note "PASS  leanchecker: $N of $N modules"; else note "FAIL  leanchecker: $BAD of $N modules failed"; FAIL=1; fi
+  else note "FAIL  leanchecker is not in this toolchain"; FAIL=1; fi
+else note "SKIP  leanchecker (turned off, or an earlier step failed)"; fi
+
+cat >> "$SUM" <<'TXT'
+* PROVED FROM A HYPOTHESIS: Corollaries 11 and 12 assume the theorem of Lacey and Thiele (Annals 1999), which has no
+  Lean proof here. It is the explicit hypothesis LaceyThiele, not an axiom, so the axiom report cannot show it.
+NOT IN LEAN: the inversion formula of the Hartley transform (Section 2), Remarks 1 and 2, the symmetries of the form (19).
+TXT
+
+say "SUMMARY"
+if [ "$FAIL" != 0 ]; then echo "RESULT: FAILED, see the FAIL lines" >> "$SUM"
+elif [ "$KERNEL_CHECK" = 1 ]; then echo "RESULT: ALL CHECKS PASSED" >> "$SUM"
+else echo "RESULT: ALL CHECKS PASSED (without leanchecker)" >> "$SUM"; fi
+cat "$SUM"
+echo; echo "Files in $OUT: summary.txt  manuscript_results.txt  axioms.txt  lean_build.log  kernel_check.log"
+exit $FAIL
